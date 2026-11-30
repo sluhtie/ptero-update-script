@@ -156,7 +156,7 @@ database passwords changed on 2.0 must be rotated again. Never use `php artisan 
 | Option | Description |
 |---|---|
 | `-d, --dir <path>` | Panel directory (default `/var/www/pterodactyl`) |
-| `-r, --release <tag>` | 2.x release to install, e.g. `v2.0.0-beta.2` (default: newest 2.x on GitHub) |
+| `-r, --release <tag>` | 2.x release to install, e.g. `v2.0.0-beta.3` (default: newest 2.x on GitHub) |
 | `-b, --backup-dir <path>` | Where backups are created (default `/root`) |
 | `-w, --webserver <name>` | `nginx`, `apache`, `caddy` or `none` (default: auto-detect) |
 | `-u, --web-user <user>` | Web server user (default: owner of the panel directory, else `www-data`) |

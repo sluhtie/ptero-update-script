@@ -16,9 +16,10 @@
 
 set -Eeuo pipefail
 
-SCRIPT_VERSION="1.0.0"
+SCRIPT_VERSION="1.1.0"
 GITHUB_REPO="pterodactyl/panel"
-FALLBACK_RELEASE="v2.0.0-beta.2"
+# Release named in the official guide; used when GitHub cannot be asked for the newest one
+FALLBACK_RELEASE="v2.0.0-beta.3"
 DOCS_URL="https://docs.pterodactyl.io/v2/upgrading/upgrading-from-v1"
 
 # ----------------------------------------------------------------------------
@@ -126,7 +127,7 @@ Usage:
 
 Options:
   -d, --dir <path>          Panel directory (default: ${PANEL_DIR})
-  -r, --release <tag>       Release tag to install, e.g. v2.0.0-beta.2
+  -r, --release <tag>       Release tag to install, e.g. ${FALLBACK_RELEASE}
                             (default: newest 2.x release on GitHub)
   -b, --backup-dir <path>   Parent directory for backups (default: ${BACKUP_ROOT})
   -w, --webserver <name>    nginx | apache | caddy | none (default: auto-detect)
@@ -381,7 +382,7 @@ detect_php() {
 
 check_php_extensions() {
     local ext missing=()
-    for ext in intl bcmath mbstring pdo_mysql xml zip gd curl openssl sodium tokenizer; do
+    for ext in intl bcmath mbstring pdo_mysql posix xml zip gd curl openssl sodium tokenizer; do
         php -m 2>/dev/null | grep -qix "$ext" || missing+=("$ext")
     done
     if [[ ${#missing[@]} -eq 0 ]]; then
@@ -542,6 +543,9 @@ resolve_release() {
     curl -fsL --max-time 30 -r 0-0 -o /dev/null "$DOWNLOAD_URL" \
         || die "Release ${TARGET_RELEASE} has no panel.tar.gz at ${DOWNLOAD_URL}"
     ok "Target release: ${TARGET_RELEASE}"
+    if [[ $TARGET_RELEASE != "$FALLBACK_RELEASE" ]]; then
+        info "The official guide names ${FALLBACK_RELEASE}. Use --release ${FALLBACK_RELEASE} to install exactly that one."
+    fi
     if [[ $TARGET_RELEASE == *-* ]]; then
         warn "${TARGET_RELEASE} is a pre-release (open beta). Try the upgrade on a copy of your panel first."
     fi
@@ -551,7 +555,11 @@ check_wings() {
     local v
     if have wings; then
         v="$(wings --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
-        info "Wings on this machine: ${v:-unknown}. Wings 1.13.2+ works with the 2.0 panel and can be upgraded later."
+        if [[ -n $v ]] && ! ver_ge "$v" "1.13.2"; then
+            warn "Wings ${v} on this machine is older than 1.13.2. The guide only confirms Wings 1.13.2 and 1.13.3 with the 2.0 panel; update Wings."
+        else
+            info "Wings on this machine: ${v:-unknown}. Wings 1.13.2+ works with the 2.0 panel and can be upgraded later."
+        fi
     fi
 }
 
@@ -630,7 +638,7 @@ install_php_extensions() {
     for ext in "$@"; do
         case "$ext" in
             pdo_mysql)                    pkgs+=("php${PHP_VER}-mysql") ;;
-            openssl|sodium|tokenizer)     pkgs+=("php${PHP_VER}-common") ;;
+            openssl|sodium|tokenizer|posix) pkgs+=("php${PHP_VER}-common") ;;
             *)                            pkgs+=("php${PHP_VER}-${ext}") ;;
         esac
     done
